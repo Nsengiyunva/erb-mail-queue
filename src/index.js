@@ -16,6 +16,7 @@ import reportRoutes      from "./routes/report_routes.js";
 import applicationRoutes from "./routes/application_routes.js";
 import panelRoutes, { backfillSubmittedEvaluations } from "./routes/panel_routes.js";
 import invoiceRoutes     from "./routes/invoice_routes.js";
+import myInvoiceRoutes   from "./routes/my_invoice_routes.js";
 
 import { PaymentTransaction, normaliseStatus, onConfirmedPaymentUpdate, backfillPreviouslyVerifiedResubmissions } from "./controllers/receipt-controller.js";
 import { scheduleDraftCleanup } from "./utils/draft-cleanup.js";
@@ -133,6 +134,8 @@ app.use("/api/erb/monitor",     monitorRoutes);
 app.use("/api/erb/receipt",     receiptRoutes);
 app.use("/api/erb/report",      reportRoutes);
 app.use("/api/erb/application", applicationRoutes);
+// Must stay above the staff invoice router, whose /:id would swallow /mine.
+app.use("/api/erb/invoice/mine", myInvoiceRoutes);
 app.use("/api/erb/invoice",     invoiceRoutes);
 app.use("/api/erb/panel",       panelRoutes);
 
