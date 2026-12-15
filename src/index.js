@@ -17,6 +17,7 @@ import applicationRoutes from "./routes/application_routes.js";
 import panelRoutes, { backfillSubmittedEvaluations } from "./routes/panel_routes.js";
 import invoiceRoutes     from "./routes/invoice_routes.js";
 import myInvoiceRoutes   from "./routes/my_invoice_routes.js";
+import verifyRoutes      from "./routes/verify_routes.js";
 
 import { PaymentTransaction, normaliseStatus, onConfirmedPaymentUpdate, backfillPreviouslyVerifiedResubmissions } from "./controllers/receipt-controller.js";
 import { scheduleDraftCleanup } from "./utils/draft-cleanup.js";
@@ -138,6 +139,8 @@ app.use("/api/erb/application", applicationRoutes);
 app.use("/api/erb/invoice/mine", myInvoiceRoutes);
 app.use("/api/erb/invoice",     invoiceRoutes);
 app.use("/api/erb/panel",       panelRoutes);
+// Licence QR verification: staff mint codes, the public scans them.
+app.use("/api/erb/verify",      verifyRoutes);
 
 // ── Bull Board queue dashboard (optional) ─────────────────────────
 // Loaded dynamically so the API still starts if the @bull-board
