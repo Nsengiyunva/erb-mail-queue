@@ -170,10 +170,10 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) =>
 const dmy = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split('-').reverse().join('-') : iso)
 
 const BANNER = {
-  VALID:   { bg: '#e8f6ee', bd: '#1e8e4e', fg: '#14693a', icon: '✔', title: 'Valid licence',          text: 'This licence is registered with the Engineers Registration Board and is currently valid.' },
-  EXPIRED: { bg: '#fff4e0', bd: '#d98200', fg: '#8a5200', icon: '!', title: 'Licence expired',        text: 'This licence is genuine but has passed its expiry date. The holder is not licensed for this period.' },
-  REVOKED: { bg: '#fdeaea', bd: '#c8102e', fg: '#8f0b20', icon: '✖', title: 'Licence revoked',        text: 'This licence has been withdrawn by the Board and is no longer valid.' },
-  INVALID: { bg: '#fdeaea', bd: '#c8102e', fg: '#8f0b20', icon: '✖', title: 'Could not be verified',  text: 'This code is not a genuine ERB licence code. Treat the document as not authentic and report it to ERB.' },
+  VALID:   { bg: '#e8f6ee', bd: '#1e8e4e', fg: '#14693a', icon: '✔', title: 'VALID LICENCE',          text: 'This licence is registered with the Engineers Registration Board and is currently valid.' },
+  EXPIRED: { bg: '#fff4e0', bd: '#d98200', fg: '#8a5200', icon: '!', title: 'LICENCE EXPIRED',        text: 'This licence is genuine but has passed its expiry date. The holder is not licensed for this period.' },
+  REVOKED: { bg: '#fdeaea', bd: '#c8102e', fg: '#8f0b20', icon: '✖', title: 'LICENCE REVOKED',        text: 'This licence has been withdrawn by the Board and is no longer valid.' },
+  INVALID: { bg: '#fdeaea', bd: '#c8102e', fg: '#8f0b20', icon: '✖', title: 'LICENCE COULD NOT BE VERIFIED',  text: 'This code is not a genuine ERB licence code. Treat the document as not authentic and report it to ERB.' },
 }
 
 function renderPage(state, view, contact) {
