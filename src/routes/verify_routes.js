@@ -97,9 +97,21 @@ router.post('/issue', requireStaff(ISSUE_LEVELS, ISSUE_EMAILS), async (req, res)
   if (!regNo || regNo.length > 40) return res.status(400).json({ message: 'reg_no is required' })
   if (!year) return res.status(400).json({ message: 'year must be a valid licence year' })
 
+  // Drafts awaiting signature are only returned when searched by status, so
+  // try the status the page says the draft has (just a search hint — the data
+  // still comes from the register), then the usual pre-signing statuses.
+  const hint = String(req.body?.license_status ?? '').trim().toUpperCase()
+  const statuses = [...new Set([
+    /^[A-Z ]{1,30}$/.test(hint) ? hint : null,
+    undefined, 'NOT SIGNED', 'PENDING CHAIRMAN', 'SIGNED',
+  ])].filter((s) => s !== null)
+
   let record
   try {
-    record = (await findPaidRecords(regNo, [year], req.headers.authorization))[year]
+    for (const licenseStatus of statuses) {
+      record = (await findPaidRecords(regNo, [year], req.headers.authorization, { licenseStatus }))[year]
+      if (record) break
+    }
   } catch (err) {
     console.error('[verify] register lookup failed:', err.message)
     return res.status(502).json({ message: 'Could not read the licence register. Please try again.' })

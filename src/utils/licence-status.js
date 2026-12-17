@@ -64,8 +64,11 @@ function sameEngineer(r, target, email) {
   return false
 }
 
-async function fetchPaidPage(search, page, authHeader) {
-  const url = `${DATA_API_BASE}/paid-records?${new URLSearchParams({ search, page: String(page) })}`
+async function fetchPaidPage(search, page, authHeader, licenseStatus) {
+  const qs = new URLSearchParams({ search, page: String(page) })
+  // Unsigned drafts (NOT SIGNED / PENDING CHAIRMAN) only appear when asked for by status
+  if (licenseStatus) qs.set('license_status', licenseStatus)
+  const url = `${DATA_API_BASE}/paid-records?${qs}`
   const res = await fetch(url, {
     headers: authHeader ? { Authorization: authHeader } : {},
     signal: AbortSignal.timeout(20000),
@@ -74,7 +77,7 @@ async function fetchPaidPage(search, page, authHeader) {
   return res.json()
 }
 
-export async function findPaidRecords(regNo, years, authHeader, { email } = {}) {
+export async function findPaidRecords(regNo, years, authHeader, { email, licenseStatus } = {}) {
   const target = compactReg(regNo)
   const found = {}
   if (!target) return found
@@ -96,7 +99,7 @@ export async function findPaidRecords(regNo, years, authHeader, { email } = {}) 
 
   for (const search of variants) {
     for (let page = 1; page <= MAX_PAGES; page++) {
-      const body = await fetchPaidPage(search, page, authHeader)
+      const body = await fetchPaidPage(search, page, authHeader, licenseStatus)
       for (const r of body?.data ?? []) {
         if (String(r.receipt_type || '').toUpperCase() === 'DELETED') continue
         if (!sameEngineer(r, target, mail)) continue
