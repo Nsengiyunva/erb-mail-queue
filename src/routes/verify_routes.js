@@ -9,7 +9,8 @@
 //
 // See utils/licence-verify.js for how the codes are made unforgeable.
 //
-// Staff identity comes ONLY from a signature-verified login token
+// Staff identity comes ONLY from a signature-verified login token (its e-mail,
+// checked against an allow-list in the server env)
 // (ERB_JWT_SECRET, the secret data.erb.go.ug signs logins with); the
 // holder's details are re-read from the licence register with the caller's
 // own token, so nothing the browser sends about the licence is trusted.
@@ -46,9 +47,16 @@ function verifyToken(token, secret) {
 }
 
 const list = (v) => String(v).split(',').map((s) => s.trim().toUpperCase()).filter(Boolean)
-// Who may create a licence's QR / who may revoke. Override with env vars.
+// Who may create a licence's QR / who may revoke.
+// The login token only carries { id, email }, so staff are identified by the
+// (signature-verified) e-mail in it. Set the lists in the server env:
+//   ERB_VERIFY_ISSUE_EMAILS   = a@erb.go.ug,b@erb.go.ug,...   (create QRs)
+//   ERB_VERIFY_REVOKE_EMAILS  = registrar@erb.go.ug,...        (revoke / reinstate)
+// If a token ever does carry a level, ERB_VERIFY_*_LEVELS also works.
 const ISSUE_LEVELS  = () => list(process.env.ERB_VERIFY_ISSUE_LEVELS  || 'REGISTRAR,REGISTRATION,CHAIRMAN')
 const REVOKE_LEVELS = () => list(process.env.ERB_VERIFY_REVOKE_LEVELS || 'REGISTRAR,CHAIRMAN')
+const ISSUE_EMAILS  = () => list(process.env.ERB_VERIFY_ISSUE_EMAILS  || '').map((e) => e.toLowerCase())
+const REVOKE_EMAILS = () => list(process.env.ERB_VERIFY_REVOKE_EMAILS || '').map((e) => e.toLowerCase())
 
 // The staff level(s) a login token claims (level / user_level / role …).
 function levelsOf(claims) {
@@ -59,18 +67,21 @@ function levelsOf(claims) {
     .map((v) => v.toUpperCase())
 }
 
-const requireStaff = (allowed) => (req, res, next) => {
+const requireStaff = (allowed, allowedEmails) => (req, res, next) => {
   const jwtSecret = process.env.ERB_JWT_SECRET
   if (!jwtSecret) return res.status(503).json({ message: 'Sign-in checking is not configured on the server.' })
   if (!verifyConfigured()) return res.status(503).json({ message: 'Licence verification is not configured on the server (ERB_VERIFY_SECRET).' })
   const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '')
   const claims = verifyToken(token, jwtSecret)
   if (!claims) return res.status(401).json({ message: 'Please sign in again.' })
-  if (!levelsOf(claims).some((l) => allowed().includes(l))) {
-    return res.status(403).json({ message: 'Your account is not allowed to do this.' })
-  }
   const who = typeof claims.user === 'object' && claims.user ? claims.user : claims
-  req.staff = { email: String(who.email || claims.email || '').toLowerCase() || null }
+  const email = String(who.email || claims.email || '').trim().toLowerCase()
+  const permitted = levelsOf(claims).some((l) => allowed().includes(l)) || (email && allowedEmails().includes(email))
+  if (!permitted) {
+    console.warn(`[verify] refused ${email || 'unknown user'} — add it to ERB_VERIFY_ISSUE_EMAILS / ERB_VERIFY_REVOKE_EMAILS to allow`)
+    return res.status(403).json({ message: 'Your account is not allowed to do this. Ask the system administrator to add your e-mail to the licence QR staff list.' })
+  }
+  req.staff = { email: email || null }
   next()
 }
 
@@ -80,7 +91,7 @@ const parseYear = (v) => {
 }
 
 // ── POST /issue ──────────────────────────────────────────────────────
-router.post('/issue', requireStaff(ISSUE_LEVELS), async (req, res) => {
+router.post('/issue', requireStaff(ISSUE_LEVELS, ISSUE_EMAILS), async (req, res) => {
   const regNo = String(req.body?.reg_no ?? '').trim()
   const year  = parseYear(req.body?.year)
   if (!regNo || regNo.length > 40) return res.status(400).json({ message: 'reg_no is required' })
@@ -110,7 +121,7 @@ function shape(row) {
 }
 
 // ── POST /status ─────────────────────────────────────────────────────
-router.post('/status', requireStaff(REVOKE_LEVELS), async (req, res) => {
+router.post('/status', requireStaff(REVOKE_LEVELS, REVOKE_EMAILS), async (req, res) => {
   const regNo  = String(req.body?.reg_no ?? '').trim()
   const year   = parseYear(req.body?.year)
   const status = String(req.body?.status || '').toUpperCase()
