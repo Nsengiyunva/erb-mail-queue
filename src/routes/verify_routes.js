@@ -226,7 +226,7 @@ router.get('/:code', async (req, res) => {
     'Cache-Control': 'no-store',
   })
   const wantsJson = req.query.format === 'json' || req.accepts(['html', 'json']) === 'json'
-  const contact = process.env.ERB_VERIFY_CONTACT || 'licenses@erb.go.ug'
+  const contact = 'info@erb.go.ug'
   const reply = (status, state, view = null) => {
     if (wantsJson) return res.status(status).json({ valid: state === 'VALID', state, licence: view })
     res.status(status).type('html').send(renderPage(state, view, contact))
